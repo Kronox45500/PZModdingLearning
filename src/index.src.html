@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PZModdingLearning</title>
+<meta name="claude:search" content="Site d'apprentissage pour créer des mods Project Zomboid en Lua 5.1 (Kahlua), avec huit parcours du grand débutant à l'expert, un lexique et des exercices corrigés automatiquement. On écrit le code d'un mod dans un éditeur et on le teste dans un simulateur : console, vue isométrique de la partie avec joueur, zombies et conteneurs, inventaire, menus clic droit, fenêtres d'interface. Une bibliothèque de mods complets à copier fichier par fichier. Ambiance survie post-apocalyptique sombre, kaki et rouge sang. Site non officiel.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=IBM+Plex+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: le carnet d'un survivant qui bricole ses mods la nuit, sobre et précis comme un vrai outil.
+   IDEA: un abri-atelier — carnet de leçons à gauche, établi à droite (script, console.txt, vue de la partie).
+   PICTURE: la vue isométrique de la partie, qui montre ce que le mod fait au joueur, aux zombies et aux conteneurs.
+   COLOUR and TYPE: olive presque noire, kaki délavé, rouge sang en accent, os pour le texte ; Oswald + IBM Plex Sans + JetBrains Mono.
+   LAYOUT: bandeau, sommaire, leçon, établi collant ; tout s'empile sous 860px. */
+:root{color-scheme:dark;--bg:#121310;--panel:#191b15;--soft:#22251c;--line:#343829;--ink:#e7e2cf;--mut:#a7a28c;--kaki:#8f8a5a;--kaki2:#c2ba7c;--red:#a3201f;--red2:#c9332c;--rust:#c0743a;--ok:#8cc16a;--bad:#ef6b5f;--code:#0e0f0b;--code2:#1b1d16;--cink:#dedcc9;--cmut:#878672}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,"IBM Plex Sans",sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+code,pre,textarea{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+/* pas de ligatures : != <= >= ~= -> doivent rester tels qu'on les tape */
+code,pre,textarea,.gut,.out,.tree,.props,.bar b{font-variant-ligatures:none!important;font-feature-settings:"liga" 0,"calt" 0,"dlig" 0!important}
+code{font-size:.88em;background:var(--soft);border:1px solid var(--line);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--kaki2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:#0b0c09 repeating-linear-gradient(135deg,transparent 0 18px,rgba(143,138,90,.06) 18px 36px);border-bottom:4px solid var(--red);color:var(--ink);padding:12px max(2vw,16px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font-size:28px;font-weight:600;letter-spacing:.01em}
+.brand p{margin:0;font-size:14px;color:var(--mut)}
+.lvl{margin-left:auto;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:8px 14px;font-weight:700;font-size:14px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+.lvl:hover{border-color:var(--kaki2)}
+.studs{flex-wrap:wrap;max-width:100%;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.studs ol{display:flex;gap:3px;max-width:480px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+#prog{white-space:nowrap;color:var(--mut)}
+.studs li{flex:none;width:9px;height:14px;border-radius:5px 5px 2px 2px;background:#2b2e23;box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}
+.studs li.on{background:linear-gradient(#d9c27a,#a8873b);box-shadow:inset 0 -3px 0 #6e5523;animation:pop .4s}
+@keyframes pop{50%{transform:scale(1.35)}}
+</style>
+<header class="top">
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M12 4h20l8 8v20l-8 8H12l-8-8V12z" fill="#2a2d20" stroke="#8f8a5a" stroke-width="2"/><path d="M14 30l12-12m-3-3l6-1 1 6-2 2-5-5" fill="none" stroke="#c2ba7c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 14l14 14" stroke="#a3201f" stroke-width="3.2" stroke-linecap="round"/><circle cx="16" cy="14" r="3" fill="none" stroke="#a3201f" stroke-width="2.4"/></svg>
+    <div><h1>PZModdingLearning</h1><p>Apprends à créer tes mods Project Zomboid en Lua · site non officiel</p></div>
+  </div>
+  <a class="lvl" href="#projets" style="margin-left:auto">Projets</a>
+  <a class="lvl" href="#niveau" id="lvl" style="margin-left:0">Choisir mon niveau</a>
+  <div class="studs"><span id="prog"></span><ol id="studs"></ol></div>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:240px minmax(0,1fr) minmax(0,1.15fr);max-width:1760px;margin:0 auto}
+nav.toc{border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--panel)}
+.toc h3{font-size:13px;color:var(--kaki2);font-family:"IBM Plex Sans",sans-serif;font-weight:700;margin:14px 8px 6px}
+.toc h3:first-child{margin-top:0}
+.toc button{display:flex;gap:10px;align-items:center;width:100%;min-height:42px;text-align:left;border:0;background:none;color:var(--ink);padding:6px 8px;border-radius:6px;font-size:15px;line-height:1.25}
+.toc button:hover{background:var(--soft)}
+.toc button[aria-current]{background:var(--kaki);color:#111}
+.toc .n{flex:none;width:24px;height:24px;border-radius:4px;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--soft);color:var(--mut);border:1px solid var(--line)}
+.toc .done .n{background:#a8873b;color:#1c1405;border-color:#6e5523}
+.toc details{margin-top:14px}
+.toc summary{cursor:pointer;font-size:13px;color:var(--mut);font-weight:700;padding:6px 8px;min-height:36px}
+.toc .opt .n{background:none;border-style:dashed}
+.app.solo{grid-template-columns:240px minmax(0,1fr)}.app.solo .bench{display:none}.app.solo .lesson{max-width:1100px}
+@media(max-width:1180px){.app.solo{grid-template-columns:minmax(0,1fr)}.toc details{margin-top:0;display:flex}.toc details[open]{display:contents}.toc summary{white-space:nowrap;align-self:center}.app{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}nav.toc{grid-column:1/-1;position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:10px max(2vw,16px)}.toc h3{display:none}.toc button{flex:none;width:auto;white-space:nowrap}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="app">
+<nav class="toc scroll" id="toc" aria-label="Leçons"></nav>
+
+<style>
+.lesson{padding:28px clamp(18px,3vw,40px) 60px;max-width:780px}
+.mod{font-size:14px;color:var(--rust);font-weight:700;margin:0 0 6px}
+.mod a{color:var(--rust)}
+.lesson h2{font-size:clamp(30px,3.4vw,42px);margin-bottom:14px}
+.lesson p,.lesson li{max-width:68ch}
+.lesson ul{padding-left:22px}
+.lesson pre{background:var(--code);color:var(--cink);padding:14px 16px;border-radius:8px;font-size:14px;line-height:1.55;overflow-x:auto;border:1px solid var(--line)}
+.ex{margin:22px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ex .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 14px;background:var(--soft);font-weight:700;font-size:14px;flex-wrap:wrap}
+.ex pre{margin:0;border-radius:0;border:0}
+.btn{min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:15px}
+.btn:hover{border-color:var(--kaki2)}
+.btn.go{background:var(--red);border-color:var(--red);color:#fff}
+.btn.go:hover{background:var(--red2)}
+.btn.sm{min-height:36px;padding:5px 12px;font-size:14px}
+.exo{margin-top:26px;border:2px solid var(--kaki);border-radius:8px;padding:18px 20px;position:relative;background:var(--panel)}
+.exo::before{content:"";position:absolute;top:-2px;left:22px;width:56px;height:6px;background:var(--red)}
+.exo h3{font-size:22px;margin-bottom:6px}
+.exo .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tip{margin-top:12px;padding:10px 14px;border-radius:6px;background:var(--soft);font-size:15px}
+.res{margin-top:14px;padding:12px 14px;border-radius:6px;font-weight:700;display:none}
+.res.ok{display:block;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);animation:pop .35s}
+.res.ko{display:block;background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.idee{margin:0 0 20px;padding:14px 18px;border-radius:6px;background:color-mix(in srgb,var(--kaki) 16%,var(--bg));border-left:6px solid var(--kaki2)}
+.idee b{font-family:Oswald,sans-serif;font-weight:600;font-size:18px}.idee p{margin:4px 0 0}
+.voc{margin:24px 0;border-radius:6px;padding:16px 18px 6px;background:color-mix(in srgb,var(--rust) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--rust) 35%,transparent)}
+.voc h3{font-size:19px;margin-bottom:8px;color:var(--rust)}
+.voc dl{margin:0}.voc dt{font-weight:700}.voc dd{margin:0 0 10px}
+.attn{margin:18px 0;padding:12px 16px;border-radius:6px;border-left:6px solid var(--red2);background:color-mix(in srgb,var(--red) 12%,var(--bg))}
+.groups{display:grid;gap:26px;margin-top:22px}
+.lesson>section.group{margin-top:26px}
+.group h3{font-size:22px;margin-bottom:4px}.group>p{margin:0 0 12px;color:var(--mut)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.card{text-align:left;border:2px solid var(--line);border-radius:8px;padding:16px;background:var(--panel);color:var(--ink);display:flex;flex-direction:column;gap:6px;min-height:150px}
+.card:hover{border-color:var(--kaki2)}
+.card[aria-pressed=true]{border-color:var(--red2);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 35%,transparent)}
+.card b{font-family:Oswald,sans-serif;font-size:21px;font-weight:600}
+.card .sub{font-size:15px}
+.card .plan{margin-top:auto;font-size:13px;color:var(--mut)}
+.sig{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:4px;background:var(--kaki);color:#111;font-weight:700;margin-right:6px;font-size:16px;vertical-align:2px}
+.lesson a{color:var(--kaki2)}
+.filtres{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px}
+.filtres .btn[aria-pressed=true]{background:var(--kaki);color:#111;border-color:var(--kaki)}
+.badge{display:inline-block;font-size:14px;font-weight:700;padding:3px 12px;border-radius:4px;color:#140f05}
+.badge.f{background:#8cc16a}.badge.m{background:#d9c27a}.badge.d{background:#e08a48}.badge.x{background:#e05a50}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{font-size:13px;padding:3px 10px;border-radius:4px;border:1px solid var(--line);text-decoration:none}
+.lead{font-size:18px;font-weight:600}
+.sec{font-size:24px;margin:30px 0 8px}
+.file .hd small{font-weight:600;color:var(--mut);overflow-wrap:anywhere}
+.file .chemin{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--kaki2);overflow-wrap:anywhere}
+.kind{font-size:12px;padding:2px 8px;border-radius:4px;color:#111;background:var(--kaki2);font-family:"IBM Plex Sans",sans-serif}
+.kind.client{background:#7fb0d6}.kind.server{background:#e08a48}.kind.shared{background:#b49ad8}.kind.script{background:#d9c27a}.kind.trad{background:#8cc16a}.kind.info{background:#c9c4ae}.kind.reg{background:#e07a8a}
+.arbre{font:13px/1.7 "JetBrains Mono",monospace;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 16px;white-space:pre;overflow-x:auto;color:var(--cink)}
+.defis li{margin-bottom:8px}
+.lex{columns:2 320px;column-gap:32px}.lex div{break-inside:avoid;margin-bottom:12px}.lex dt{font-weight:700}.lex dd{margin:0}.lex small{color:var(--mut)}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:34px;flex-wrap:wrap}
+.legal{margin-top:40px;font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<main class="lesson" id="lesson">
+  <p class="mod">Chargement…</p>
+  <h2>PZModdingLearning</h2>
+  <p>Préparation des leçons et de l'interpréteur Lua.</p>
+</main>
+
+<style>
+.bench{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:10px;padding:14px 14px 14px 0}
+.panel{flex:none;background:var(--code);color:var(--cink);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--code2);flex-wrap:wrap;font-size:13px;color:var(--cmut)}
+.bar b{color:var(--cink);font-weight:600;font-family:"JetBrains Mono",monospace;font-size:13px}
+.bar .sp{flex:1}
+.bar .btn{background:#2a2d22;border-color:#3b3f31;color:var(--cink)}
+.bar .btn.go{background:var(--red);border-color:var(--red);color:#fff}
+.bar .btn:disabled{opacity:.45;cursor:default}
+.ed{flex:1 1 auto;min-height:220px;display:flex;overflow:hidden}
+.gut{flex:none;width:44px;padding:12px 8px 12px 0;text-align:right;color:#57594a;font:14px/1.6 "JetBrains Mono",monospace;overflow:hidden;white-space:pre;user-select:none}
+#code{flex:1;resize:none;border:0;outline:0;background:none;color:var(--cink);font-size:14px;line-height:1.6;padding:12px 12px 12px 8px;white-space:pre;overflow:auto;tab-size:2}
+#code:focus-visible{outline:none}
+.out{flex:none;height:150px;overflow:auto;padding:8px 12px;font:13px/1.55 "JetBrains Mono",monospace}
+.out div{display:flex;gap:10px}
+.out i{flex:none;font-style:normal;color:#5f6150;width:62px;text-align:right;white-space:nowrap}
+.out .w{color:#e9b45a}.out .e{color:#ff7d70}.out .i{color:#9fb7c9}.out .s{color:#d9c27a}.out .h{color:#ffd27a;padding-left:72px}
+.out .empty{color:var(--cmut)}
+.world{flex:none;height:min(44vh,400px);display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.fig{position:relative;min-height:0;background:radial-gradient(ellipse at 50% 40%,#2b2f21,#121410 75%);touch-action:none;cursor:grab;overflow:hidden;outline:none}
+.fig:focus-visible{box-shadow:inset 0 0 0 2px var(--kaki2)}
+.fig:active{cursor:grabbing}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vtools{position:absolute;left:8px;bottom:8px;display:flex;gap:4px;flex-wrap:wrap;z-index:3}
+.vtools button{min-height:30px;min-width:30px;padding:3px 8px;border-radius:5px;border:1px solid rgba(255,255,255,.18);background:rgba(14,15,11,.82);color:#eee;font:600 12px "IBM Plex Sans",sans-serif}
+.vtools button:hover{background:rgba(30,32,24,.95)}
+.vtools .vgo{background:var(--red);border-color:var(--red)}
+#vPlay[aria-pressed=true]{background:var(--kaki);border-color:var(--kaki);color:#111}
+.hud{position:absolute;right:8px;top:38px;display:grid;gap:3px;padding:6px 8px;background:rgba(10,11,8,.78);border-radius:6px;font:600 11px "IBM Plex Sans",sans-serif;color:#ddd;z-index:3;min-width:150px;pointer-events:none}
+.hud div{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:6px}
+.hud span{height:6px;border-radius:3px;background:#2e3126;overflow:hidden}.hud span i{display:block;height:100%}
+.horloge{position:absolute;right:8px;top:8px;padding:4px 8px;border-radius:5px;background:rgba(10,11,8,.78);font:600 12px "JetBrains Mono",monospace;color:#d9c27a;z-index:3;pointer-events:none}
+.ecran{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;z-index:4;pointer-events:none}
+.ui{position:absolute;pointer-events:auto;font:12px/1.3 "IBM Plex Sans",sans-serif;color:#eee}
+.ui.win{border:1px solid #666;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.ui .tb{position:absolute;left:0;right:0;top:0;height:16px;background:#2a2a2a;font-size:11px;padding:0 20px 0 6px;line-height:16px;white-space:nowrap;overflow:hidden;cursor:move}
+.ui .tb button{position:absolute;right:1px;top:1px;width:14px;height:14px;padding:0;border:0;background:#7a2020;color:#fff;font-size:10px;line-height:14px}
+.ui button.b{position:absolute;border:1px solid #b3b3b3;background:#111;color:#eee;font:12px "IBM Plex Sans",sans-serif;padding:0}
+.ui button.b:hover{background:#3a3a3a}.ui button.b:disabled{color:#777;border-color:#555}
+.ui .lbl,.ui .txt{position:absolute;white-space:pre}
+.ui input{position:absolute;background:#0c0c0c;border:1px solid #777;color:#fff;font:12px "IBM Plex Sans",sans-serif;padding:0 4px}
+.ui .lst{position:absolute;overflow:auto;border:1px solid #555;background:rgba(0,0,0,.6)}
+.ui .lst div{padding:2px 6px;cursor:pointer;border-bottom:1px solid #2a2a2a}.ui .lst div.on{background:#4a4a2a}
+.ui .rich{position:absolute;white-space:pre-wrap;overflow:auto;padding:4px}
+.ui .rect{position:absolute}
+.menu{position:fixed;z-index:50;min-width:180px;background:#151612;border:1px solid #4a4d3c;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.6);padding:3px 0;font:13px "IBM Plex Sans",sans-serif}
+.menu button{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;border:0;background:none;color:#e7e2cf;padding:6px 12px;min-height:32px}
+.menu button:hover{background:#3a3d2b}.menu button[disabled]{color:#77786a}
+.menu .tipm{padding:4px 12px 6px;font-size:12px;color:#c9c4ae;white-space:pre-wrap;max-width:280px}
+.side{display:grid;grid-template-rows:auto minmax(0,1.3fr) minmax(0,1fr);border-left:1px solid #2c2f25;min-height:0}
+.tabs{display:flex;gap:2px;padding:4px 4px 0;background:var(--code2)}
+.tabs button{border:0;background:none;color:var(--cmut);font:600 12px "IBM Plex Sans",sans-serif;padding:6px 10px;border-radius:5px 5px 0 0;min-height:30px}
+.tabs button[aria-selected=true]{background:var(--code);color:var(--cink)}
+.props{overflow:auto;padding:8px 10px;font-size:12.5px;border-top:1px solid #2c2f25}
+.props table{width:100%;border-collapse:collapse}.props td{padding:2px 4px;border-bottom:1px solid #262920;vertical-align:top}
+.props td:first-child{color:var(--cmut);white-space:nowrap}.props td:last-child{font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+.props h4{margin:0 0 6px;font:700 13px "IBM Plex Sans",sans-serif;color:#fff}
+.props em,.tree em{color:var(--cmut);font-style:normal}
+.tree{overflow:auto;padding:6px;font:12.5px/1.6 "IBM Plex Sans",sans-serif}
+.tree h5{margin:6px 4px 2px;font:700 12px "IBM Plex Sans",sans-serif;color:var(--kaki2)}
+.it{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:4px;cursor:pointer;min-height:26px}
+.it:hover{background:#262920}.it.sel{background:#3d3b22}
+.it .q{margin-left:auto;color:var(--cmut);font-family:"JetBrains Mono",monospace;font-size:11.5px;white-space:nowrap}
+.it .dot{flex:none;width:9px;height:9px;border-radius:2px;background:#888}
+.it .dot.Nourriture{background:#8cc16a}.it .dot.Outil,.it .dot.Arme{background:#c9c4ae}.it .dot.Soins{background:#e07a8a}.it .dot.Matériau{background:#c0743a}
+.it .mn{border:0;background:none;color:var(--cmut);padding:0 4px;min-height:22px}
+.rec{display:flex;align-items:center;gap:6px;padding:3px 4px}.rec span{flex:1}
+.rec button{border:1px solid #3b3f31;background:#2a2d22;color:var(--cink);border-radius:4px;font:600 11.5px "IBM Plex Sans",sans-serif;padding:3px 8px}
+.rec button:disabled{opacity:.45}
+.fic{font:12px/1.7 "JetBrains Mono",monospace;padding:0 4px;white-space:nowrap}.fic.ko{color:#ff7d70}
+.app.bigview{grid-template-columns:minmax(0,1fr)!important}.app.bigview>nav,.app.bigview>main{display:none}.app.bigview .bench{padding:14px max(2vw,16px);height:100vh}
+.bench.big .panel:not(.wpanel){display:none}.bench.big .wpanel{flex:1 1 auto;display:flex;flex-direction:column}.bench.big .world{height:auto;flex:1 1 auto;min-height:420px;grid-template-columns:minmax(0,3fr) minmax(260px,1fr)}
+@media(max-width:1180px){.bench{padding:14px max(2vw,16px) 14px 0}}
+@media(max-width:860px){.bench{position:static;height:auto;padding:0 16px 40px}.ed{height:340px;flex:none}.world{height:auto;grid-template-columns:minmax(0,1fr)}.fig{height:340px}.side{border-left:0;border-top:1px solid #2c2f25;grid-template-rows:auto auto auto}.tree,.props{max-height:240px}.bench.big .fig{height:70vh}}
+</style>
+<section class="bench" aria-label="Établi">
+  <div class="panel" style="flex:1 1 auto;min-height:250px">
+    <div class="bar"><b>Script</b><span>Ctrl + Entrée pour exécuter</span><span class="sp"></span>
+      <button class="btn sm" id="reset" title="Revenir au code de départ">Réinitialiser</button>
+      <button class="btn sm go" id="run">▶ Exécuter</button></div>
+    <div class="ed"><div class="gut" id="gut">1</div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Éditeur de code Lua"></textarea></div>
+  </div>
+  <div class="panel">
+    <div class="bar"><b>console.txt</b><span id="clock"></span><span class="sp"></span><button class="btn sm" id="clear">Effacer</button></div>
+    <div class="out" id="out" aria-live="polite"><div class="empty">Clique sur Exécuter pour lancer ton mod.</div></div>
+  </div>
+  <div class="panel wpanel">
+    <div class="bar"><b>Partie</b><span class="sp"></span><span id="xtra" style="display:contents"></span>
+      <button class="btn sm sim" data-sim="__tuerZombie()" disabled>Tuer un zombie</button>
+      <button class="btn sm sim" data-sim="__runAll(__clock()+60)" disabled>+1 h</button>
+      <button class="btn sm sim" id="reload" disabled title="Sauvegarder, quitter et recharger la partie : seules les ModData restent">Sauver et recharger</button>
+      <button class="btn sm" id="vPlay" aria-pressed="false" title="Faire avancer l'horloge du jeu en continu">▶ Temps réel</button></div>
+    <div class="world">
+      <div class="fig" id="fig" tabindex="0" aria-label="Vue de la partie : clic pour sélectionner, clic droit pour le menu contextuel, touches du clavier transmises au jeu">
+        <canvas id="scene" role="img" aria-label="Vue isométrique : le joueur, les zombies, les objets et les conteneurs"></canvas>
+        <div class="hud" id="hud" hidden></div><div class="horloge" id="horloge" hidden></div>
+        <div class="ecran" id="ecran"></div>
+        <div class="vtools"><button id="vRun" title="Exécuter le mod (Ctrl + Entrée)" class="vgo">▶ Exécuter</button><button id="vFit" title="Recentrer la vue">Recentrer</button><button id="vIn" title="Zoomer">+</button><button id="vOut" title="Dézoomer">−</button><button id="vBig" title="Agrandir la vue">Agrandir</button></div>
+      </div>
+      <div class="side">
+        <div class="tabs" role="tablist"><button role="tab" id="tInv" aria-selected="true">Inventaire</button><button role="tab" id="tFic" aria-selected="false">Fichiers du mod</button></div>
+        <div class="tree" id="tree"><em>L'inventaire s'affiche après l'exécution.</em></div>
+        <div class="props" id="props"><em>Clique sur le joueur, un zombie, un conteneur ou un objet pour voir ses propriétés.</em></div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+<div class="menu" id="menu" hidden role="menu"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js"></script>
+<script type="text/x-lua" id="simu">{{SIMU}}</script>
+<script>
+{{ENGINE}}
+{{LESSONS}}
+{{MORE}}
+{{MODDING}}
+{{PROJETS}}
+{{EXPL}}
+{{BIBLIO}}
+{{VOC}}
+{{UI}}
+</script>
+</body>
+</html>

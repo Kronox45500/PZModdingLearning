@@ -1,0 +1,15 @@
+{
+  "name": "pzmoddinglearning",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PZModdingLearning : apprendre le Lua (Kahlua, Lua 5.1) pour modder Project Zomboid",
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "node tests/solutions.test.js && node tests/bibliotheque.test.js",
+    "test:ui": "python3 build.py && python3 tests/ui_check.py"
+  },
+  "devDependencies": {
+    "fengari": "0.1.4",
+    "fengari-web": "0.1.4"
+  }
+}
